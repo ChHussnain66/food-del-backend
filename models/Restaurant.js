@@ -23,8 +23,21 @@ const toMinutes = (hhmm) => {
   return h * 60 + m;
 };
 
+// Current minutes since midnight in the restaurant's time zone.
+// Servers like Render run on UTC, so we convert to local time (Pakistan by default).
+function localMinutes(now) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: process.env.TIMEZONE || 'Asia/Karachi',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+  const get = (type) => Number(parts.find((p) => p.type === type).value);
+  return get('hour') * 60 + get('minute');
+}
+
 restaurantSchema.methods.isOpenNow = function (now = new Date()) {
-  const current = now.getHours() * 60 + now.getMinutes();
+  const current = localMinutes(now);
   const open = toMinutes(this.openTime);
   const close = toMinutes(this.closeTime);
   if (open === close) return true; // 24 hours
