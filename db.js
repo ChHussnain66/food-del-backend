@@ -14,7 +14,9 @@ async function connectDB() {
 
   console.log('Connecting to MongoDB...');
   try {
-    await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
+    // Always use our own database ("fooddel"), even if the link has no database
+    // name, so we never mix with other projects' collections in "test".
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000, dbName: process.env.DB_NAME || 'fooddel' });
     console.log(`MongoDB connected (database: ${mongoose.connection.name})`);
   } catch (err) {
     console.error('\nCould not connect to MongoDB:', err.message);

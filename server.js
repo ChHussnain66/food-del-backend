@@ -54,8 +54,15 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 connectDB().then(async () => {
-  // Make sure demo accounts, restaurants and menus exist (adds only what is missing)
-  await ensureDemoData();
+  try {
+    // Remove old indexes that are not in our schemas (e.g. a leftover "username"
+    // unique index), then add demo accounts, restaurants and menus if missing.
+    for (const model of Object.values(mongoose.models)) await model.syncIndexes();
+    await ensureDemoData();
+  } catch (err) {
+    // Never crash the server because of demo data
+    console.error('Could not prepare demo data:', err.message);
+  }
   server.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
   startDispatchLoop(io);
 });
