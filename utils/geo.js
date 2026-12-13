@@ -1,4 +1,9 @@
 // Haversine formula: straight-line distance between two GPS points in km
+function isValidCoordinates(lat, lng) {
+  return Number.isFinite(lat) && Number.isFinite(lng) &&
+    lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+}
+
 function distanceKm(lat1, lng1, lat2, lng2) {
   const R = 6371; // Earth radius in km
   const toRad = (deg) => (deg * Math.PI) / 180;
@@ -23,4 +28,4 @@ function deliveryFee(km) {
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
-module.exports = { distanceKm, deliveryFee, round2 };
+module.exports = { isValidCoordinates, distanceKm, deliveryFee, round2 };

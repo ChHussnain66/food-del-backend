@@ -5,7 +5,7 @@ const MenuItem = require('../models/MenuItem');
 const Message = require('../models/Message');
 const User = require('../models/User');
 const { auth, allow, ah, httpError } = require('../middleware/auth');
-const { distanceKm, deliveryFee, round2 } = require('../utils/geo');
+const { isValidCoordinates, distanceKm, deliveryFee, round2 } = require('../utils/geo');
 const { ACTIVE, canTransition } = require('../utils/orderFlow');
 const { assignRider, declineOffer, retryWaitingOrders } = require('../utils/dispatch');
 const { notifyOrder } = require('../utils/notify');
@@ -19,8 +19,8 @@ router.post(
     const { restaurantId, lat, lng } = req.body;
     const r = await Restaurant.findById(restaurantId);
     if (!r) return res.status(404).json({ message: 'Restaurant not found' });
-    if (typeof lat !== 'number' || typeof lng !== 'number') {
-      return res.status(400).json({ message: 'Delivery location missing' });
+    if (!isValidCoordinates(lat, lng)) {
+      return res.status(400).json({ message: 'Delivery coordinates must be valid latitude and longitude values' });
     }
     const km = distanceKm(r.lat, r.lng, lat, lng);
     res.json({ distanceKm: round2(km), deliveryFee: deliveryFee(km) });
@@ -34,8 +34,13 @@ router.post(
   ah(async (req, res) => {
     const { restaurantId, items, deliveryAddress, lat, lng } = req.body;
     if (!Array.isArray(items) || items.length === 0) return res.status(400).json({ message: 'Cart is empty' });
-    if (typeof lat !== 'number' || typeof lng !== 'number') {
-      return res.status(400).json({ message: 'Pick your delivery location on the map' });
+    if (!isValidCoordinates(lat, lng)) {
+      return res.status(400).json({ message: 'Delivery coordinates must be valid latitude and longitude values' });
+    }
+    if (items.some((item) =>
+      !item || typeof item.menuItemId !== 'string' || !Number.isInteger(item.quantity) || item.quantity < 1
+    )) {
+      return res.status(400).json({ message: 'Cart items must include a menu item and a positive whole-number quantity' });
     }
 
     const r = await Restaurant.findById(restaurantId);
@@ -51,8 +56,7 @@ router.post(
     const orderItems = items.map((i) => {
       const m = menuItems.find((x) => String(x._id) === String(i.menuItemId));
       if (!m) throw httpError(400, 'An item in your cart is no longer available');
-      const quantity = Math.max(1, parseInt(i.quantity, 10) || 1);
-      return { menuItem: m._id, name: m.name, price: m.price, quantity };
+      return { menuItem: m._id, name: m.name, price: m.price, quantity: i.quantity };
     });
 
     const subtotal = round2(orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0));
