@@ -11,14 +11,14 @@ function distanceKm(lat1, lng1, lat2, lng2) {
 }
 
 // Fee = base fee + distance x rate per km, kept between a minimum and maximum
-// Example: base 2.00 + 0.50 per km -> a 6 km delivery costs 5.00
+// Example: Rs 100 + Rs 30 per km -> a 6 km delivery costs Rs 280
 function deliveryFee(km) {
-  const base = Number(process.env.BASE_FEE ?? 2);
-  const rate = Number(process.env.PER_KM_RATE ?? 0.5);
-  const min = Number(process.env.MIN_FEE ?? 2);
-  const max = Number(process.env.MAX_FEE ?? 20);
+  const base = Number(process.env.BASE_FEE ?? 100);
+  const rate = Number(process.env.PER_KM_RATE ?? 30);
+  const min = Number(process.env.MIN_FEE ?? 100);
+  const max = Number(process.env.MAX_FEE ?? 600);
   const fee = Math.min(Math.max(base + km * rate, min), max);
-  return round2(fee);
+  return Math.round(fee); // whole rupees
 }
 
 const round2 = (n) => Math.round(n * 100) / 100;

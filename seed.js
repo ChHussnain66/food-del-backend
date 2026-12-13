@@ -28,20 +28,20 @@ const RESTAURANTS = [
     ownerEmail: 'pizza@test.com',
     data: { name: 'Pizza Point', description: 'Hot pizzas and sides', address: 'Clifton, Karachi', lat: 24.8138, lng: 67.03, openTime: '00:00', closeTime: '00:00' },
     menu: [
-      { name: 'Margherita Pizza', description: 'Cheese and tomato', price: 8.5, category: 'Pizza' },
-      { name: 'Chicken Tikka Pizza', description: 'Spicy chicken tikka', price: 10, category: 'Pizza' },
-      { name: 'Garlic Bread', description: '4 pieces', price: 3, category: 'Sides' },
-      { name: 'Soft Drink', description: '500 ml', price: 1.5, category: 'Drinks' },
+      { name: 'Margherita Pizza', description: 'Cheese and tomato', price: 1200, category: 'Pizza' },
+      { name: 'Chicken Tikka Pizza', description: 'Spicy chicken tikka', price: 1500, category: 'Pizza' },
+      { name: 'Garlic Bread', description: '4 pieces', price: 450, category: 'Sides' },
+      { name: 'Soft Drink', description: '500 ml', price: 150, category: 'Drinks' },
     ],
   },
   {
     ownerEmail: 'biryani@test.com',
     data: { name: 'Biryani House', description: 'Biryani, karahi and BBQ', address: 'Saddar, Karachi', lat: 24.8556, lng: 67.0297, openTime: '00:00', closeTime: '00:00' },
     menu: [
-      { name: 'Chicken Biryani', description: 'Full plate', price: 6, category: 'Rice' },
-      { name: 'Beef Biryani', description: 'Full plate', price: 7, category: 'Rice' },
-      { name: 'Chicken Karahi', description: 'Half kg', price: 12, category: 'Curry' },
-      { name: 'Raita', description: 'Yogurt side', price: 1, category: 'Sides' },
+      { name: 'Chicken Biryani', description: 'Full plate', price: 450, category: 'Rice' },
+      { name: 'Beef Biryani', description: 'Full plate', price: 550, category: 'Rice' },
+      { name: 'Chicken Karahi', description: 'Half kg', price: 1400, category: 'Curry' },
+      { name: 'Raita', description: 'Yogurt side', price: 80, category: 'Sides' },
     ],
   },
 ];
@@ -72,6 +72,11 @@ async function ensureDemoData() {
     if ((await MenuItem.countDocuments({ restaurant: restaurant._id })) === 0) {
       await MenuItem.insertMany(r.menu.map((m) => ({ ...m, restaurant: restaurant._id })));
       added++;
+    } else {
+      // Older versions used dollar prices: switch demo items to rupees
+      for (const m of r.menu) {
+        await MenuItem.updateOne({ restaurant: restaurant._id, name: m.name, price: { $lt: 50 } }, { price: m.price });
+      }
     }
   }
 
