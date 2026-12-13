@@ -1,5 +1,7 @@
-// Fills the database with sample data. Run with: npm run seed
-// WARNING: deletes all existing data first.
+// Sample data.
+// - `npm run seed` wipes the database and fills it again.
+// - server.js also calls seedData() automatically when the database is empty
+//   (e.g. the first time it starts on Render), so demo logins always work.
 require('dotenv').config();
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
@@ -10,9 +12,10 @@ const MenuItem = require('./models/MenuItem');
 const Order = require('./models/Order');
 const Message = require('./models/Message');
 
-async function seed() {
-  await connectDB();
-  await Promise.all([User.deleteMany(), Restaurant.deleteMany(), MenuItem.deleteMany(), Order.deleteMany(), Message.deleteMany()]);
+async function seedData({ wipe = true } = {}) {
+  if (wipe) {
+    await Promise.all([User.deleteMany(), Restaurant.deleteMany(), MenuItem.deleteMany(), Order.deleteMany(), Message.deleteMany()]);
+  }
 
   const password = await bcrypt.hash('123456', 10);
   const mk = (name, email, role, extra = {}) => User.create({ name, email, password, role, phone: '0300-0000000', ...extra });
@@ -45,12 +48,19 @@ async function seed() {
     { restaurant: biryani._id, name: 'Raita', description: 'Yogurt side', price: 1, category: 'Sides' },
   ]);
 
-  console.log('Sample data created. All passwords are 123456');
+  console.log(`Sample data created in database "${mongoose.connection.name}". All passwords are 123456`);
   console.log('  customer@test.com | pizza@test.com, biryani@test.com | rider1@test.com, rider2@test.com');
-  await mongoose.disconnect();
 }
 
-seed().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+module.exports = { seedData };
+
+// Only runs when called directly: `npm run seed`
+if (require.main === module) {
+  connectDB()
+    .then(() => seedData())
+    .then(() => mongoose.disconnect())
+    .catch((err) => {
+      console.error(err);
+      process.exit(1);
+    });
+}

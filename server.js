@@ -3,6 +3,9 @@ const express = require('express');
 const http = require('http');
 const cors = require('cors');
 const connectDB = require('./db');
+const mongoose = require('mongoose');
+const User = require('./models/User');
+const { seedData } = require('./seed');
 const { Server } = require('socket.io');
 const setupSocket = require('./socket');
 const { startDispatchLoop } = require('./utils/dispatch');
@@ -23,7 +26,10 @@ app.set('io', io); // routes use req.app.get('io') to send real-time events
 setupSocket(io);
 
 // REST API
-app.get('/api/health', (req, res) => res.json({ ok: true }));
+// Quick check: open /api/health in the browser to see which database is used
+app.get('/api/health', async (req, res) => {
+  res.json({ ok: true, database: mongoose.connection.name, users: await User.countDocuments() });
+});
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/restaurants', require('./routes/restaurants'));
 app.use('/api/orders', require('./routes/orders'));
@@ -39,7 +45,12 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
-connectDB().then(() => {
+connectDB().then(async () => {
+  // First start on an empty database (e.g. on Render): add the demo data
+  if ((await User.countDocuments()) === 0) {
+    console.log('Database is empty, adding sample data...');
+    await seedData({ wipe: false });
+  }
   server.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
   startDispatchLoop(io);
 });
